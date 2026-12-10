@@ -1,0 +1,18 @@
+apiVersion: tekton.dev/v1beta1
+kind: PipelineRun
+metadata:
+  name: tax-calculator-pipeline-run
+spec:
+  pipelineRef:
+    name: tax-calculator-pipeline
+  params:
+    - name: git-url
+      value: "https://github.com/jissbossh/tax-calculator-capstone.git"
+    - name: image-url
+      value: "us.icr.io/mi-namespace/tax-calculator:latest"
+    - name: apikey
+      value: "tu-api-key-de-ibm-cloud"
+  workspaces:
+    - name: shared-workspace
+      persistentVolumeClaim:
+        claimName: pvc-tax
