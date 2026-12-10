@@ -5,41 +5,26 @@ metadata:
 spec:
   workspaces:
     - name: shared-workspace
-  params:
-    - name: git-url
-      type: string
-    - name: image-url
-      type: string
-    - name: apikey
-      type: string
   tasks:
-    - name: fetch-repository
+    - name: npm-install
       taskRef:
-        name: git-clone
-      workspaces:
-        - name: output
-          workspace: shared-workspace
-      params:
-        - name: url
-          value: $(params.git-url)
-    - name: run-unit-tests
-      taskRef:
-        name: run-tests
-      runAfter:
-        - fetch-repository
+        name: npm-install
       workspaces:
         - name: source
           workspace: shared-workspace
-    - name: build-and-push-image
+    - name: run-tests
       taskRef:
-        name: build-and-push
+        name: run-jasmine-tests
       runAfter:
-        - run-unit-tests
+        - npm-install
       workspaces:
         - name: source
           workspace: shared-workspace
-      params:
-        - name: image-url
-          value: $(params.image-url)
-        - name: apikey
-          value: $(params.apikey)
+    - name: build-image
+      taskRef:
+        name: build-image
+      runAfter:
+        - run-tests
+      workspaces:
+        - name: source
+          workspace: shared-workspace
