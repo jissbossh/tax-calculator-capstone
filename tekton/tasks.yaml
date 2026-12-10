@@ -1,0 +1,58 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: git-clone
+spec:
+  workspaces:
+    - name: output
+  params:
+    - name: url
+      type: string
+  steps:
+    - name: clone
+      image: alpine/git
+      script: |
+        git clone $(params.url) $(workspaces.output.path)/source
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: run-tests
+spec:
+  workspaces:
+    - name: source
+  steps:
+    - name: test
+      image: node:18-alpine
+      workingDir: $(workspaces.source.path)/source
+      script: |
+        npm ci
+        npx jasmine
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: build-and-push
+spec:
+  workspaces:
+    - name: source
+  params:
+    - name: image-url
+      type: string
+    - name: apikey
+      type: string
+  steps:
+    - name: build-push
+      image: gcr.io/kaniko-project/executor:latest
+      args:
+        - "--dockerfile=$(workspaces.source.path)/source/Dockerfile"
+        - "--context=$(workspaces.source.path)/source"
+        - "--destination=$(params.image-url)"
+      env:
+        - name: DOCKER_CONFIG
+          value: /kaniko/.docker
+      script: |
+        # Configurar credenciales de IBM Cloud Container Registry
+        mkdir -p /kaniko/.docker
+        echo "{\"auths\":{\"$(echo $(params.image-url) | cut -d/ -f1)\":{\"username\":\"iamapikey\",\"password\":\"$(params.apikey)\"}}}" > /kaniko/.docker/config.json
+        /kaniko/executor $(echo $@)
